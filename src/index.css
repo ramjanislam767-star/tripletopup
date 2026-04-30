@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-green: #064e3b;
+  --color-primary-red: #cc0000;
+  --color-accent-green: #059669;
+  --color-neon-cyan: #22d3ee;
+  --color-neon-gold: #fbbf24;
+  --color-cyber-black: #020617;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 selection:bg-green-100 selection:text-green-900 antialiased;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-white border border-slate-200 shadow-sm;
+  }
+  .btn-primary {
+    @apply bg-primary-green text-white font-bold uppercase tracking-wider shadow-sm hover:bg-emerald-900 transition-all;
+  }
+}
+

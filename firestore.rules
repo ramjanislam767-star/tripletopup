@@ -1,0 +1,124 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isDev() {
+      return isSignedIn() && request.auth.token.email == 'ramjanislam767@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Users ---
+    function isValidUser(data) {
+      return data.uid is string && data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             data.role in ['user', 'admin'];
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming()) && 
+                    (incoming().role == 'user' || isDev());
+      allow update: if (isOwner(userId) && (
+        // Action: Update Profile
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) ||
+        // Action: Wallet Payment (Deductions & Trackers)
+        incoming().diff(existing()).affectedKeys().hasOnly(['walletBalance', 'totalSpent', 'totalOrders', 'updatedAt'])
+      )) || isAdmin();
+    }
+
+    // --- Packages ---
+    match /packages/{packageId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Orders ---
+    function isValidOrder(data) {
+      return data.userId == request.auth.uid &&
+             (data.userDisplayName == null || data.userDisplayName is string) &&
+             data.ffUid is string && data.ffUid.size() <= 100 &&
+             data.packageId is string &&
+             data.packageName is string &&
+             data.amount is number && data.amount >= 0 &&
+             data.status in ['pending', 'completed', 'cancelled', 'waiting_verification'] &&
+             data.paymentMethod is string &&
+             (data.instantGateway == null || data.instantGateway is string);
+    }
+
+    match /orders/{orderId} {
+      allow get: if (existing().status == 'completed') || (isSignedIn() && (existing().userId == request.auth.uid || isAdmin()));
+      allow list: if (resource.data.status == 'completed') || (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()));
+      allow create: if isSignedIn() && isValidOrder(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() || (
+        isOwner(existing().userId) && 
+        incoming().diff(existing()).affectedKeys().hasOnly(['transactionId', 'status', 'updatedAt']) &&
+        incoming().userId == existing().userId &&
+        incoming().amount == existing().amount &&
+        (
+          incoming().status == 'waiting_verification' || 
+          (existing().paymentMethod == 'wallet' && incoming().status == 'completed')
+        )
+      );
+    }
+
+    // --- Deposits ---
+    function isValidDeposit(data) {
+      return data.userId == request.auth.uid &&
+             data.amount is number && data.amount > 0 &&
+             data.gateway is string &&
+             data.transactionId is string && data.transactionId.size() <= 100 &&
+             data.status == 'pending';
+    }
+
+    match /deposits/{depositId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidDeposit(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin();
+    }
+
+    // --- Coupons ---
+    match /coupons/{couponId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // --- Messages ---
+    match /messages/{messageId} {
+      allow read, list: if isSignedIn() && (existing().senderId == request.auth.uid || existing().receiverId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && incoming().senderId == request.auth.uid && incoming().createdAt == request.time;
+    }
+  }
+}

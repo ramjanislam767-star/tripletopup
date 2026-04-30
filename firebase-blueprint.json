@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile and account information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "walletBalance": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "totalOrders": { "type": "number" },
+        "supportPin": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "DiamondPackage": {
+      "title": "Diamond Package",
+      "description": "A diamond top-up package",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "diamondsCount": { "type": "integer" },
+        "priceBDT": { "type": "number" },
+        "isMembership": { "type": "boolean" },
+        "description": { "type": "string" }
+      },
+      "required": ["name", "diamondsCount", "priceBDT"]
+    },
+    "Order": {
+      "title": "Top-up Order",
+      "description": "A diamond top-up order record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ffUid": { "type": "string" },
+        "packageId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "userDisplayName": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled", "waiting_verification"] },
+        "paymentMethod": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ffUid", "packageId", "amount", "status", "createdAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount coupon for diamonds",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "discount": { "type": "number" },
+        "type": { "type": "string", "enum": ["fixed", "percent"] },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discount", "type"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Support chat message",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isAdmin": { "type": "boolean" }
+      },
+      "required": ["senderId", "text", "createdAt"]
+    },
+     "Deposit": {
+      "title": "Deposit",
+      "description": "A deposit request to add money to wallet",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "gateway": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "gateway", "transactionId", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "packages/{packageId}": {
+      "schema": "DiamondPackage",
+      "description": "Available diamond packages"
+    },
+    "orders/{orderId}": {
+      "schema": "Order",
+      "description": "Customer orders"
+    },
+    "coupons/{couponId}": {
+      "schema": "Coupon",
+      "description": "Promotional coupons"
+    },
+    "messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Support chat messages"
+    },
+    "deposits/{depositId}": {
+      "schema": "Deposit",
+      "description": "User deposit requests"
+    }
+  }
+}
